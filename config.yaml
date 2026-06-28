@@ -1,0 +1,74 @@
+# DNS Sinkhole configuration
+
+dns:
+  # Address the DNS server listens on. Use 0.0.0.0:53 to serve the whole network.
+  # On Windows/dev you may need a non-privileged port, e.g. 127.0.0.1:5353.
+  listen: "0.0.0.0:53"
+  # Upstream resolvers used when a query is allowed (not blocked).
+  upstreams:
+    - "1.1.1.1:53"
+    - "1.0.0.1:53"
+    - "8.8.8.8:53"
+  # How to answer blocked queries: "zero" (0.0.0.0 / ::) or "nxdomain".
+  block_mode: "zero"
+  # Per-query timeout talking to upstreams.
+  upstream_timeout: "4s"
+
+cache:
+  enabled: true
+  # Max number of cached entries (LRU-style eviction by expiry sweep).
+  max_entries: 50000
+  # Clamp every cached TTL to at most this many seconds (0 = no clamp).
+  max_ttl: 3600
+  # Minimum TTL for cached entries, avoids hammering upstream on tiny TTLs.
+  min_ttl: 30
+
+blocklists:
+  # Re-download lists on this interval. e.g. 24h, 12h.
+  update_interval: "24h"
+  # Update once at startup if the on-disk lists are older than the interval.
+  update_on_start: true
+  sources:
+    - name: "StevenBlack unified hosts"
+      url: "https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts"
+      enabled: true
+      format: "hosts"
+    - name: "AdGuard DNS filter"
+      url: "https://raw.githubusercontent.com/StevenBlack/hosts/master/data/StevenBlack/hosts"
+      enabled: false
+      format: "hosts"
+    - name: "URLhaus malware domains"
+      url: "https://urlhaus.abuse.ch/downloads/hostfile/"
+      enabled: true
+      format: "hosts"
+    - name: "Phishing Army"
+      url: "https://phishing.army/download/phishing_army_blocklist.txt"
+      enabled: true
+      format: "domains"
+
+# Domains here are never blocked, even if present in a blocklist (false positives).
+whitelist:
+  - "clients4.google.com"
+  - "*.pool.ntp.org"
+
+# Domains here are always blocked, even if not in any community list.
+blacklist:
+  - "ads.example.com"
+  - "*.doubleclick.net"
+
+# Regex rules. "block" forces a block, "allow" forces an allow (allow wins).
+regex_rules:
+  - pattern: '^.*\.ads\..*$'
+    action: "block"
+  - pattern: '^(www\.)?safe-domain\.com$'
+    action: "allow"
+
+logging:
+  # SQLite database path for the query log.
+  database: "sinkhole.db"
+  # Keep query log rows for this long; older rows are pruned. 0 = keep forever.
+  retention: "168h" # 7 days
+
+web:
+  enabled: true
+  listen: "0.0.0.0:8080"

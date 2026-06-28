@@ -1,0 +1,10 @@
+/sinkhole
+/sinkhole.exe
+/dnsprobe.exe
+*.db
+*.db-shm
+*.db-wal
+/lists/
+/data/
+config.test.yaml
+test.db*

@@ -1,0 +1,30 @@
+[Unit]
+Description=DNS Sinkhole (Pi-hole-style DNS filter)
+Documentation=https://github.com/yourname/dns-sinkhole
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# Run as a dedicated unprivileged user; the capability below lets it bind :53.
+User=sinkhole
+Group=sinkhole
+WorkingDirectory=/opt/sinkhole
+ExecStart=/opt/sinkhole/sinkhole -config /opt/sinkhole/config.yaml -lists-dir /var/lib/sinkhole/lists
+Restart=on-failure
+RestartSec=5
+
+# Allow binding privileged port 53 without full root.
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+
+# Hardening.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/sinkhole
+StateDirectory=sinkhole
+
+[Install]
+WantedBy=multi-user.target
